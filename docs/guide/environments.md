@@ -9,7 +9,7 @@
 | Canvas | `canvasEnvironment`   | 显示尺寸、视图和投影矩阵                       | 包里有屏幕 Canvas，且没有包内 Camera               |
 | 相机   | `cameraEnvironment`   | 包内 Camera 使用的显示区域                     | 包里有 Camera                                      |
 
-另外还有显示矩阵 `displayMatrix` 和源色彩空间 `sourceColorSpace` 两项实例选项。
+另外还有根缩放 `rootScale`、显示矩阵 `displayMatrix` 和源色彩空间 `sourceColorSpace` 三项实例选项。
 
 不确定需要哪些输入时，先[做兼容性预检](/guide/loading-packs#兼容性预检)。预检报告会指出缺少什么。`pack.describe().requiredHostInputs` 也会列出包声明的输入槽名称。
 
@@ -187,6 +187,26 @@ effect.setCameraEnvironment({ targetDisplay: 0, width: 1920, height: 1080, mainC
 多个相机仍按源顺序绘制。ScreenCamera Canvas 优先使用其源 Camera 引用，否则使用选定的主相机。World Canvas 可以被多个相机观察，Overlay Canvas 只绘制一次。
 
 相机的 HDR、MSAA 和动态分辨率许可由宿主的绘制目标决定，不会分配独立的相机目标，预检会返回 `CAMERA_HOST_RENDER_TARGET`。Skybox 缺少规范化的天空盒资源时，使用源背景色并返回诊断。
+
+## 根缩放
+
+`rootScale` 相当于在入口根节点上方放一个 `localScale` 为该值的 Unity 父节点，默认 1。原版把特效挂在缩放为 0.01 的 Canvas 下时，包里的节点位置是画布像素，粒子尺寸却是世界单位。这类包只用统一的显示缩放无法同时满足两者：显示缩放取 100 时尺寸正确，位置却远了 100 倍；取 1 时位置正确，粒子只剩 1 像素。这时可以让宿主复现这一层缩放：
+
+```ts
+const effect = await runtime.instantiate(pack, {
+  rootScale: 0.01,
+  displayMatrix, // 每个世界单位对应 100 像素
+});
+```
+
+- 它乘进所有层级位置：节点的局部位置、RectLayout 推出的位置、形状变换和发射器偏移。RectLayout 的尺寸不受影响，和 Unity 中父级缩放不改变 Rect 尺寸一致。
+- 粒子尺寸遵循 Main 模块的 Scaling Mode。Local 忽略祖先缩放，粒子尺寸不变，Hierarchy 会受影响，Shape 只缩放发射形状。
+- 速度、力、重力等以世界单位计的量不会被缩放。
+- `getParticles()` 等快照仍然是 Unity 世界单位，已包含 `rootScale`。
+- 屏幕 Canvas（Overlay 和 Camera 模式）和 Unity 一样忽略祖先变换，不受影响。
+- 必须是正的有限数，否则抛出 `HOST` 错误，预检也会报告 `rootScale`。
+- 它在显示矩阵之前生效。显示矩阵仍然是之后统一应用的坐标映射，两者不要重复计入同一个缩放。
+- 只能在创建实例时指定，不提供运行时修改。
 
 ## 显示矩阵与色彩空间
 

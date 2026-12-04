@@ -10,19 +10,20 @@ const effect = await runtime.instantiate(pack, options);
 
 ## 选项
 
-| 选项                    | 说明                                                                    |
-| ----------------------- | ----------------------------------------------------------------------- |
-| `entryId`               | 要播放的入口 ID。省略时使用包的默认入口。                               |
-| `seed`                  | 粒子随机数的种子，0 到 4294967295 的整数。省略时每个实例随机取一个。    |
-| `parentLayout`          | 父级布局尺寸 `{ width, height }`，入口根节点使用拉伸的外部锚点时需要。  |
-| `particleEnvironment`   | 粒子环境，见[环境配置](/guide/environments#粒子环境)。                  |
-| `renderEnvironment`     | 渲染环境，见[环境配置](/guide/environments#渲染环境)。                  |
-| `canvasEnvironment`     | Canvas 环境，见[环境配置](/guide/environments#canvas-环境)。            |
-| `cameraEnvironment`     | 相机环境，见[环境配置](/guide/environments#相机环境)。                  |
-| `displayMatrix`         | 初始显示矩阵，见[环境配置](/guide/environments#显示矩阵与色彩空间)。    |
-| `sourceColorSpace`      | 源项目的色彩空间，`'gamma'` 或 `'linear'`。                             |
-| `subEmitterUpdateOrder` | 共享子系统的执行顺序，见[粒子系统](/guide/particles#共享子系统的调度)。 |
-| `maxTrailPoints`        | 实例内拖尾历史点的上限，见[粒子系统](/guide/particles#拖尾)。           |
+| 选项                    | 说明                                                                                             |
+| ----------------------- | ------------------------------------------------------------------------------------------------ |
+| `entryId`               | 要播放的入口 ID。省略时使用包的默认入口。                                                        |
+| `seed`                  | 粒子随机数的种子，0 到 4294967295 的整数。省略时每个实例随机取一个。                             |
+| `parentLayout`          | 父级布局尺寸 `{ width, height }`，入口根节点使用拉伸的外部锚点时需要。                           |
+| `rootScale`             | 入口根节点上方虚拟父级的统一缩放，正的有限数，默认 1，见[环境配置](/guide/environments#根缩放)。 |
+| `particleEnvironment`   | 粒子环境，见[环境配置](/guide/environments#粒子环境)。                                           |
+| `renderEnvironment`     | 渲染环境，见[环境配置](/guide/environments#渲染环境)。                                           |
+| `canvasEnvironment`     | Canvas 环境，见[环境配置](/guide/environments#canvas-环境)。                                     |
+| `cameraEnvironment`     | 相机环境，见[环境配置](/guide/environments#相机环境)。                                           |
+| `displayMatrix`         | 初始显示矩阵，见[环境配置](/guide/environments#显示矩阵与色彩空间)。                             |
+| `sourceColorSpace`      | 源项目的色彩空间，`'gamma'` 或 `'linear'`。                                                      |
+| `subEmitterUpdateOrder` | 共享子系统的执行顺序，见[粒子系统](/guide/particles#共享子系统的调度)。                          |
+| `maxTrailPoints`        | 实例内拖尾历史点的上限，见[粒子系统](/guide/particles#拖尾)。                                    |
 
 ### 入口
 

@@ -15,6 +15,7 @@ effect.container.zIndex = 10;
 
 - `effect.layoutSize` 返回包内的布局尺寸（如果有）。
 - 入口的根节点使用拉伸的外部锚点时，需要在实例化选项里提供 `parentLayout: { width, height }`。
+- 节点位置和粒子尺寸单位不一致的包（原版挂在缩放过的 Canvas 下），用 `rootScale` 复现这一层缩放，见[根缩放](/guide/environments#根缩放)。
 - 不同实例以及其他 Pixi 对象之间的顺序，由宿主通过容器控制。
 
 ## 网格与材质
