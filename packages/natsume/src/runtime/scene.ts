@@ -52,7 +52,11 @@ export class SceneNode {
   }
 }
 
-/** Unity-space hierarchy. The instance root is an origin; its external anchor is host-owned. */
+/**
+ * Unity-space hierarchy. The instance root is an origin; its external anchor is host-owned.
+ * A host rootScale acts as the localScale of a virtual parent above the roots. Screen Canvases
+ * ignore it, as they ignore every ancestor transform.
+ */
 export class Scene {
   private authoredCamera: AuthoredCamera | undefined;
   private authoredEnvironment: CameraEnvironment | undefined;
@@ -116,6 +120,8 @@ export class Scene {
   readonly canvasLayouts = new Map<number, CanvasLayout>();
 
   private readonly hostLayout: LayoutSize | undefined;
+  /** Host-owned uniform scale of the virtual parent above the entry roots; undefined for the identity. */
+  private readonly rootMatrix: mat4 | undefined;
   constructor(
     pack: EffectPack,
     private readonly roots: readonly number[],
@@ -123,8 +129,11 @@ export class Scene {
     canvasEnvironment?: CanvasEnvironment,
     cameraEnvironment?: CameraEnvironment,
     defaultCameraId?: number,
+    rootScale = 1,
   ) {
     this.hostLayout = hostLayout;
+    if (rootScale !== 1)
+      this.rootMatrix = mat4.fromScaling(mat4.create(), [rootScale, rootScale, rootScale]);
     const rects = new Map(
       pack.components
         .filter((c) => c.dataType === ComponentData.RectLayout)
@@ -384,6 +393,8 @@ export class Scene {
       quat.set(n.worldRotation, q.x, q.y, q.z, q.w);
       if (n.parent) quat.multiply(n.worldRotation, n.parent.worldRotation, n.worldRotation);
       if (n.parent) mat4.multiply(n.worldMatrix, n.parent.worldMatrix, n.localMatrix);
+      else if (this.rootMatrix && !canvas)
+        mat4.multiply(n.worldMatrix, this.rootMatrix, n.localMatrix);
       else mat4.copy(n.worldMatrix, n.localMatrix);
       if (canvas) mat4.getRotation(n.worldRotation, n.worldMatrix);
     }

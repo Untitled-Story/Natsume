@@ -210,6 +210,16 @@ export function checkCompatibility(
     'Invalid parent layout',
   );
   global.require(
+    options.rootScale === undefined ||
+      (typeof options.rootScale === 'number' &&
+        Number.isFinite(options.rootScale) &&
+        options.rootScale > 0),
+    'HOST',
+    'rootScale',
+    options.rootScale,
+    'rootScale must be a positive finite number',
+  );
+  global.require(
     options.sourceColorSpace === undefined ||
       options.sourceColorSpace === 'gamma' ||
       options.sourceColorSpace === 'linear',
@@ -518,6 +528,7 @@ export function checkCompatibility(
           canvasEnvironment,
           options.cameraEnvironment,
           entry.cameraComponentId || undefined,
+          options.rootScale,
         );
         rules.issues.push(
           ...canvasEnvironmentSupport(canvas, uiScene.canvasEnvironmentFor(canvas)),
@@ -544,6 +555,7 @@ export function checkCompatibility(
             canvasEnvironment,
             options.cameraEnvironment,
             entry.cameraComponentId || undefined,
+            options.rootScale,
           )),
           node = scene.nodes.get(c.nodeId)!;
         rules.require(

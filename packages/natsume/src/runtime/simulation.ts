@@ -48,6 +48,8 @@ export interface SimulationOptions {
   readonly seed?: number;
   /** Required only when the entry's root uses stretched external anchors. */
   readonly parentLayout?: LayoutSize;
+  /** Uniform scale of a virtual parent above the entry roots, as Unity's Canvas scale. Positive and finite; defaults to 1. */
+  readonly rootScale?: number;
   readonly gravity?: readonly [number, number, number];
   readonly particleEnvironment?: import('../rendering/particle-environment.js').ParticleEnvironment;
 }
@@ -170,6 +172,12 @@ export class Simulation {
         'HOST',
         'Invalid parent layout',
       );
+    check(
+      options.rootScale === undefined ||
+        (Number.isFinite(options.rootScale) && options.rootScale > 0),
+      'HOST',
+      'rootScale must be a positive finite number',
+    );
     const entry = pack.document.entries.find(
       (e) => e.id === (options.entryId ?? pack.document.defaultEntryId),
     );
@@ -187,6 +195,7 @@ export class Simulation {
       options.canvasEnvironment,
       options.cameraEnvironment,
       entry.cameraComponentId || undefined,
+      options.rootScale,
     );
     this.bindings = new AnimationBindings(pack, this.scene, scriptFields);
     this.scene.setCameraDefinitions(this.bindings.cameras);
