@@ -107,6 +107,8 @@ export class ParticleMesh extends Mesh<Geometry, Shader> {
   }
   /** @internal View-axis bounds center in world units, before sortingFudge. */
   sortingDepth = 0;
+  /** @internal Projected extent of the last synced particles: minX, minY, maxX, maxY, before the render offset. */
+  readonly contentBounds = new Float64Array(4);
   private readonly vertices: Float32Array;
   private readonly vertexBuffer: Buffer;
   private readonly indexBuffer: Buffer;
@@ -482,7 +484,11 @@ export class ParticleMesh extends Mesh<Geometry, Shader> {
       minimumZ = Infinity,
       maximumX = -Infinity,
       maximumY = -Infinity,
-      maximumZ = -Infinity;
+      maximumZ = -Infinity,
+      projectedMinX = Infinity,
+      projectedMinY = Infinity,
+      projectedMaxX = -Infinity,
+      projectedMaxY = -Infinity;
     vec3.set(this.basisRight, observation[0]!, observation[4]!, observation[8]!);
     vec3.cross(this.viewUp, this.viewForward, this.basisRight);
     if (vec3.length(this.viewUp) < 1e-8) vec3.set(this.viewUp, 0, 1, 0);
@@ -922,6 +928,10 @@ export class ParticleMesh extends Mesh<Geometry, Shader> {
         v[k] = (matrix[0]! * wx + matrix[4]! * wy + matrix[8]! * wz + matrix[12]!) / w;
         v[k + 1] = (matrix[1]! * wx + matrix[5]! * wy + matrix[9]! * wz + matrix[13]!) / w;
         v[k + 2] = (matrix[2]! * wx + matrix[6]! * wy + matrix[10]! * wz + matrix[14]!) / w;
+        projectedMinX = Math.min(projectedMinX, v[k]!);
+        projectedMinY = Math.min(projectedMinY, v[k + 1]!);
+        projectedMaxX = Math.max(projectedMaxX, v[k]!);
+        projectedMaxY = Math.max(projectedMaxY, v[k + 1]!);
         // No bitmap upload flip: authored bottom-left Unity UVs are flipped here once.
         let su = flipX ? 1 - uv.x : uv.x;
         let sv = flipY ? 1 - uv.y : uv.y;
@@ -995,6 +1005,7 @@ export class ParticleMesh extends Mesh<Geometry, Shader> {
         }
       }
     }
+    this.contentBounds.set([projectedMinX, projectedMinY, projectedMaxX, projectedMaxY]);
     this.sortingDepth =
       (this.viewForward[0]! * (minimumX + maximumX) +
         this.viewForward[1]! * (minimumY + maximumY) +

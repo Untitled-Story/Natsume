@@ -88,7 +88,9 @@ export class SceneMesh extends Mesh<Geometry, Shader> {
   private readonly buffers: Buffer[];
   private readonly needsMipBias: boolean;
   private readonly sourceDrawColor: boolean;
-  private boundsCenter: readonly number[];
+  private boundsCenter: readonly number[] = [0, 0, 0];
+  private localMin: readonly number[] = [Infinity, Infinity, Infinity];
+  private localMax: readonly number[] = [-Infinity, -Infinity, -Infinity];
   geometryProvider: (() => R<MeshT> | undefined) | undefined;
   uiSortGroup: number | undefined;
   canvasSortingLayerId: number | undefined;
@@ -229,7 +231,7 @@ export class SceneMesh extends Mesh<Geometry, Shader> {
         min[i] = Math.min(min[i]!, p[k]);
         max[i] = Math.max(max[i]!, p[k]);
       }
-    this.boundsCenter = min.map((v, i) => (Number.isFinite(v) ? (v + max[i]!) * 0.5 : 0));
+    this.setLocalBounds(min, max);
     this.buffers = [vb, ib];
     this.needsMipBias = usesGlobalMipBias(pack, materialDefinition);
     this.definition = {
@@ -239,6 +241,34 @@ export class SceneMesh extends Mesh<Geometry, Shader> {
     };
     this.label = `Natsume mesh ${node.id}`;
     // Preserve source geometry; ST and origin conversion are applied to UV once.
+  }
+  private setLocalBounds(min: readonly number[], max: readonly number[]): void {
+    this.localMin = min;
+    this.localMax = max;
+    this.boundsCenter = min.map((v, i) => (Number.isFinite(v) ? (v + max[i]!) * 0.5 : 0));
+  }
+  /**
+   * @internal Unions the projected extent of the last synced geometry into out (minX, minY, maxX,
+   * maxY, before the render offset): the eight corners of its local box through the draw transform.
+   */
+  accumulateContentBounds(out: Float64Array): void {
+    const min = this.localMin,
+      max = this.localMax,
+      m = this.transform;
+    if (!min.every(Number.isFinite)) return;
+    for (let corner = 0; corner < 8; corner++) {
+      const x = corner & 1 ? max[0]! : min[0]!,
+        y = corner & 2 ? max[1]! : min[1]!,
+        z = corner & 4 ? max[2]! : min[2]!;
+      const rawW = m[3]! * x + m[7]! * y + m[11]! * z + m[15]!;
+      const w = Math.abs(rawW) > 1e-12 ? rawW : rawW < 0 ? -1e-12 : 1e-12;
+      const px = (m[0]! * x + m[4]! * y + m[8]! * z + m[12]!) / w,
+        py = (m[1]! * x + m[5]! * y + m[9]! * z + m[13]!) / w;
+      out[0] = Math.min(out[0]!, px);
+      out[1] = Math.min(out[1]!, py);
+      out[2] = Math.max(out[2]!, px);
+      out[3] = Math.max(out[3]!, py);
+    }
   }
   private updateGeometry(mesh: R<MeshT>): void {
     const uv = meshUV(mesh, this.materialDefinition.textures[0]?.uvSet ?? 0),
@@ -262,7 +292,7 @@ export class SceneMesh extends Mesh<Geometry, Shader> {
         min[i] = Math.min(min[i]!, p[k]);
         max[i] = Math.max(max[i]!, p[k]);
       }
-    this.boundsCenter = min.map((v, i) => (Number.isFinite(v) ? (v + max[i]!) * 0.5 : 0));
+    this.setLocalBounds(min, max);
     this.onViewUpdate();
   }
   /** @internal Updates reusable dynamic buffers without allocating source mesh objects. */
@@ -288,7 +318,7 @@ export class SceneMesh extends Mesh<Geometry, Shader> {
         min[axis] = Math.min(min[axis]!, value);
         max[axis] = Math.max(max[axis]!, value);
       }
-    this.boundsCenter = min.map((v, i) => (Number.isFinite(v) ? (v + max[i]!) * 0.5 : 0));
+    this.setLocalBounds(min, max);
     this.onViewUpdate();
   }
   prepareEnvironment(): void {

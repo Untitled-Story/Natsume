@@ -214,6 +214,8 @@ export class EffectInstance {
   private readonly meshes: (ParticleMesh | SceneMesh)[] = [];
   private readonly passOrder = new Map<ParticleMesh | SceneMesh, number>();
   private readonly materialOrder: Map<number, number>;
+  private readonly contentBox = new Float64Array(4);
+  private readonly meshBox = new Float64Array(4);
   private readonly matrix = mat4.fromValues(1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0.001, 0, 0, 0, 0, 1);
   private readonly nodeViews = new Map<number, NatsumeNode>();
   private readonly behaviors: EffectBehaviors;
@@ -567,6 +569,45 @@ export class EffectInstance {
     );
     mat4.copy(this.matrix, matrix as mat4);
     this.render();
+  }
+  /**
+   * Bounds of what the instance currently draws, as of the last update or setter call, in
+   * `container` local coordinates: after the display matrix and including node render offsets.
+   * Particles contribute the axis-aligned extent of their rendered quads or meshes, so particle
+   * size (including rootScale and Hierarchy scaling), billboard rotation and stretching count,
+   * but the box is not tight around a rotated shape; shader-side minSize/maxSize clamps are not
+   * applied. Trails, package meshes and sprites contribute the axis-aligned box of their local
+   * bounding box. Hidden or inactive renderers, renderers without a color pass (None, ShadowsOnly)
+   * and systems without live particles contribute nothing.
+   * @param out Rectangle to fill instead of allocating a new one.
+   * @returns The bounds, or null when nothing is drawn, such as before play or once all particles died.
+   */
+  getContentBounds(out: Rectangle = new Rectangle()): Rectangle | null {
+    this.assertAlive();
+    const box = this.contentBox,
+      own = this.meshBox;
+    box[0] = box[1] = Infinity;
+    box[2] = box[3] = -Infinity;
+    for (const mesh of this.meshes) {
+      if (!mesh.visible || mesh.parent?.visible === false) continue;
+      if (mesh instanceof ParticleMesh) own.set(mesh.contentBounds);
+      else {
+        own[0] = own[1] = Infinity;
+        own[2] = own[3] = -Infinity;
+        mesh.accumulateContentBounds(own);
+      }
+      if (!(own[0]! <= own[2]! && own[1]! <= own[3]!)) continue;
+      box[0] = Math.min(box[0]!, own[0]! + mesh.position.x);
+      box[1] = Math.min(box[1]!, own[1]! + mesh.position.y);
+      box[2] = Math.max(box[2]!, own[2]! + mesh.position.x);
+      box[3] = Math.max(box[3]!, own[3]! + mesh.position.y);
+    }
+    if (!(box[0]! <= box[2]! && box[1]! <= box[3]!)) return null;
+    out.x = box[0]!;
+    out.y = box[1]!;
+    out.width = box[2]! - box[0]!;
+    out.height = box[3]! - box[1]!;
+    return out;
   }
   /** Copies live particles in Unity world units. IDs remain valid until death or restart. */
   getParticles(systemId: number): readonly ParticleSnapshot[] {
