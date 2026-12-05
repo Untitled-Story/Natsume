@@ -536,6 +536,15 @@ export class Emitter {
       this.lastVelocityPosition[axis] = m[12 + axis]!;
     }
   }
+  /** @internal Moves the motion history with the emitter so a host rescale is not emitter travel. */
+  shiftMotionHistory(dx: number, dy: number, dz: number): void {
+    this.lastEmissionPosition[0]! += dx;
+    this.lastEmissionPosition[1]! += dy;
+    this.lastEmissionPosition[2]! += dz;
+    this.lastVelocityPosition[0]! += dx;
+    this.lastVelocityPosition[1]! += dy;
+    this.lastVelocityPosition[2]! += dz;
+  }
   /** Refreshes the coordinate frame without moving particles already stored in that frame. */
   updateSpace(): void {
     this.rendererShape?.update();

@@ -120,8 +120,10 @@ export class Scene {
   readonly canvasLayouts = new Map<number, CanvasLayout>();
 
   private readonly hostLayout: LayoutSize | undefined;
-  /** Host-owned uniform scale of the virtual parent above the entry roots; undefined for the identity. */
-  private readonly rootMatrix: mat4 | undefined;
+  /** Host-owned uniform scale of the virtual parent above the entry roots. */
+  private currentRootScale = 1;
+  /** Matrix of the virtual parent; undefined for the identity. */
+  private rootMatrix: mat4 | undefined;
   constructor(
     pack: EffectPack,
     private readonly roots: readonly number[],
@@ -132,8 +134,7 @@ export class Scene {
     rootScale = 1,
   ) {
     this.hostLayout = hostLayout;
-    if (rootScale !== 1)
-      this.rootMatrix = mat4.fromScaling(mat4.create(), [rootScale, rootScale, rootScale]);
+    this.applyRootScale(rootScale);
     const rects = new Map(
       pack.components
         .filter((c) => c.dataType === ComponentData.RectLayout)
@@ -227,6 +228,19 @@ export class Scene {
     this.configureCanvasEnvironment(this.resolvedCanvasEnvironment);
     for (const n of this.ordered) if (n.rect) this.initialRects.set(n.id, structuredClone(n.rect));
     this.update();
+  }
+  get rootScale(): number {
+    return this.currentRootScale;
+  }
+  /** Replaces the host root scale and recomputes every world matrix. */
+  setRootScale(scale: number): void {
+    this.applyRootScale(scale);
+    this.update();
+  }
+  private applyRootScale(scale: number): void {
+    this.currentRootScale = scale;
+    this.rootMatrix =
+      scale === 1 ? undefined : mat4.fromScaling(mat4.create(), [scale, scale, scale]);
   }
   setCanvasEnvironment(environment: CanvasEnvironment): void {
     const previous = this.sourceCanvasEnvironment;

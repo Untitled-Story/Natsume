@@ -532,6 +532,26 @@ export class EffectInstance {
       y: m[1]! * point[0] + m[5]! * point[1] + m[9]! * point[2] + m[13]!,
     };
   }
+  /** Current root scale: the scale of the virtual parent above the entry roots. */
+  get rootScale(): number {
+    this.assertAlive();
+    return this.simulation.scene.rootScale;
+  }
+  /**
+   * Replaces the `rootScale` option on a live instance, as changing a parent's localScale in Unity.
+   * Playback continues: time, seed and particle count are kept. Emitter origins, collision planes
+   * and Local-space particles (with their trails) follow the new scale, and Hierarchy-scaled sizes
+   * change. World-space particles already emitted keep their world positions. Velocities and
+   * Local-scaling sizes are unchanged. Rescaling is not emitter travel, so it emits no
+   * distance-based particles and adds no inherited velocity. Render offsets are container units
+   * and stay as set. Screen Canvases ignore the scale. The same value is a no-op.
+   * @throws NatsumeError if the scale is not a positive finite number, or after destruction.
+   */
+  setRootScale(scale: number): void {
+    this.assertAlive();
+    this.simulation.setRootScale(scale);
+    this.render();
+  }
   /** Sets the display matrix: 16 finite column-major values, affine. */
   setDisplayMatrix(matrix: ArrayLike<number>): void {
     this.assertAlive();

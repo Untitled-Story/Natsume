@@ -607,6 +607,28 @@ export class Simulation {
     this.scene.update();
     this.play();
   }
+  /**
+   * Replaces the host root scale without restarting. Emitter origins follow the new parent scale;
+   * the rescale does not count as emitter travel for distance emission or inherited velocity.
+   */
+  setRootScale(scale: number): void {
+    check(
+      typeof scale === 'number' && Number.isFinite(scale) && scale > 0,
+      'HOST',
+      'rootScale must be a positive finite number',
+    );
+    if (scale === this.scene.rootScale) return;
+    const before = [...this.emitters.values()].map((e) => {
+      const m = e.node.worldMatrix;
+      return [e, m[12]!, m[13]!, m[14]!] as const;
+    });
+    this.scene.setRootScale(scale);
+    for (const [e, x, y, z] of before) {
+      const m = e.node.worldMatrix;
+      e.shiftMotionHistory(m[12]! - x, m[13]! - y, m[14]! - z);
+    }
+    this.sync();
+  }
   setNodeActive(id: number, active: boolean): void {
     const n = this.scene.nodes.get(id);
     check(n, 'HOST', 'Unknown node');
