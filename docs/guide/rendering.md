@@ -17,6 +17,24 @@ effect.container.zIndex = 10;
 - 入口的根节点使用拉伸的外部锚点时，需要在实例化选项里提供 `parentLayout: { width, height }`。
 - 节点位置和粒子尺寸单位不一致的包（原版挂在缩放过的 Canvas 下），用 `rootScale` 复现这一层缩放，见[根缩放](/guide/environments#根缩放)。
 - 不同实例以及其他 Pixi 对象之间的顺序，由宿主通过容器控制。
+- 特效挂在运行时会缩放的节点下时，用 `effect.setRootScale(scale)` 同步缩放，见[运行时修改](/guide/environments#运行时修改)。
+
+### 内容包围盒
+
+粒子由自定义管线绘制，不计入 Pixi 的边界，所以 `effect.container.getBounds()` 只反映包内布局尺寸，不含粒子。要测量特效当前实际画出的范围，使用：
+
+```ts
+const bounds = effect.getContentBounds(); // Rectangle | null
+const reuse = new Rectangle();
+effect.getContentBounds(reuse); // 写入传入的对象，不再分配
+```
+
+- 返回值在 `effect.container` 的局部坐标里，已经应用显示矩阵、`rootScale` 和节点渲染偏移，可以直接和 `container.position`、`container.scale` 组合换算成舞台坐标。
+- 粒子贡献它们实际绘制的四边形（Mesh 模式为网格）的轴对齐外框，已包含粒子尺寸、Scaling Mode、Billboard 朝向与旋转、拉伸。外框是轴对齐的，所以旋转的粒子得到的是包住它的盒子，不是紧贴的边。Renderer 的 `minSize` 和 `maxSize` 在着色器里处理，不计入。
+- 拖尾、包内网格和 Sprite 贡献各自局部包围盒经过变换后的轴对齐外框，比实际三角形略大。
+- 没有画出任何内容时返回 `null`，例如播放之前、所有粒子死亡之后、节点失活、系统没有存活粒子。渲染模式为 None、ShadowsOnly 的 Renderer 不创建绘制对象，也不计入。
+- 结果反映最近一次 `update()` 或设置接口调用之后的绘制状态；除返回的 `Rectangle`（或传入的 `out`）外不产生分配。
+- 实例销毁后调用会抛出 `DISPOSED`。
 
 ## 网格与材质
 
