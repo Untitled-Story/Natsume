@@ -155,6 +155,47 @@ it('retains unresolved references and returns their exact preflight locations', 
   pack.dispose();
 });
 
+it('warns instead of blocking when only a MonoBehaviour script reference is unresolved', async () => {
+  const d = sourceDocument(),
+    s = d.sourceExport!,
+    guid = 'a'.repeat(32);
+  d.dependencies = I.DependencyStatus.Unresolved;
+  s.objects[0]!.typeName = 'MonoBehaviour';
+  s.objects[0]!.data = object([
+    [
+      'm_Script',
+      object([
+        ['fileID', signed(11500000n)],
+        ['guid', string(guid)],
+      ]),
+    ],
+  ]);
+  s.references[0]!.property = 'MonoBehaviour.m_Script';
+  s.references[0]!.source!.fileId = 11500000n;
+  s.references[0]!.source!.guid = guid;
+  s.references[0]!.resolution = I.SourceResolution.MissingAsset;
+  const pack = await loadPack(await archive(encode(d)));
+  const report = checkCompatibility(
+    pack,
+    {},
+    {
+      maxTextureSize: 4096,
+      availableTexturePixels: 1e8,
+      cachedMaterialIds: new Set(),
+      imageBitmapAvailable: true,
+      hasScript: () => false,
+      disposed: false,
+    },
+  );
+  expect(report.issues.some((i) => i.severity === 'error')).toBe(false);
+  expect(
+    report.issues.some(
+      (i) => i.code === 'UNRESOLVED_SCRIPT' && i.field === 'sourceExport.references.0',
+    ),
+  ).toBe(true);
+  pack.dispose();
+});
+
 it('requires special floats to stay inside preserved source data', () => {
   const d = minimalDocument();
   d.components = [

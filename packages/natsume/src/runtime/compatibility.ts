@@ -170,14 +170,26 @@ export function checkCompatibility(
     if (
       reference.resolution === SourceResolution.MissingAsset ||
       reference.resolution === SourceResolution.MissingObject
-    )
-      global.require(
-        false,
-        'CAPABILITY',
-        `sourceExport.references.${index}`,
-        reference,
-        'Source dependency is unresolved; provide the original dependency and recompile',
-      );
+    ) {
+      const owner = pack.document.sourceExport?.objects[reference.ownerObjectIndex];
+      // A script whose identity is unknown has no behavior to run; its data stays
+      // in the CustomComponent and UNKNOWN_SCRIPT reports it per component.
+      if (owner?.typeName === 'MonoBehaviour' && reference.property === 'MonoBehaviour.m_Script')
+        global.warn(
+          'UNRESOLVED_SCRIPT',
+          `sourceExport.references.${index}`,
+          reference,
+          'Script reference is unresolved; the component keeps its data and runs no behavior',
+        );
+      else
+        global.require(
+          false,
+          'CAPABILITY',
+          `sourceExport.references.${index}`,
+          reference,
+          'Source dependency is unresolved; provide the original dependency and recompile',
+        );
+    }
   global.require(entry, 'HOST', 'entryId', options.entryId, 'Unknown entry');
   global.require(
     options.maxTrailPoints === undefined ||
