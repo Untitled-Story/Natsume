@@ -8,7 +8,7 @@ import { ParticleModuleData as M } from '../format/generated/noa/ir/particle-mod
 import { Space } from '../format/generated/noa/ir/space.js';
 import { ShapeGeometry } from '../format/generated/noa/ir/shape-geometry.js';
 import { constantZero, parameterSupport } from './parameters.js';
-import { prewarmDuration } from './prewarm.js';
+import { maximumLifetime, prewarmDuration, uncappedPrewarmDuration } from './prewarm.js';
 import type { ParticleEnvironment } from '../rendering/particle-environment.js';
 import { SupportChecks, type SupportIssue } from './support-checks.js';
 import { inspectEmitterEnvironment } from './emitter-environment.js';
@@ -65,14 +65,33 @@ export function emitterSupport(
       true,
       'Natsume continues playback after delayed graph prewarm; Unity 2022.3 can stall in multi-level configurations.',
     );
-  const steps = Math.ceil(prewarmDuration(main, source.modules) * 60);
-  rules.require(
-    steps <= 36_000 && main.maxParticles * steps <= 10_000_000,
-    'LIMIT',
-    'main.prewarm',
-    { steps, capacitySteps: main.maxParticles * steps },
-    'Prewarm work exceeds playback budget',
-  );
+  const warmSeconds = prewarmDuration(main, source.modules);
+  const wantedSeconds = uncappedPrewarmDuration(main, source.modules);
+  if (main.prewarm && main.loop && warmSeconds < wantedSeconds) {
+    const detail = `maxParticles ${main.maxParticles}, start lifetime up to ${maximumLifetime(main, source.modules)} s, duration ${main.durationSeconds} s`;
+    const hint = 'Turn off prewarm or lower the start lifetime to prewarm the full window.';
+    if (
+      source.modules.some(
+        (module) =>
+          module.dataType === M.SubEmittersModule &&
+          (module.data as R<SubEmittersModuleT>).emitters.some((edge) => edge.systemComponentId),
+      )
+    )
+      rules.require(
+        false,
+        'LIMIT',
+        'main.prewarm',
+        { seconds: wantedSeconds, budgetSeconds: warmSeconds },
+        `Prewarm work exceeds playback budget (${detail}). ${hint}`,
+      );
+    else
+      rules.warn(
+        'PREWARM_CLAMPED',
+        'main.prewarm',
+        { seconds: wantedSeconds, budgetSeconds: warmSeconds },
+        `Prewarm window shortened from ${wantedSeconds} s to ${warmSeconds} s to stay within the playback budget (${detail}); initial particle state can differ from Unity. ${hint}`,
+      );
+  }
   for (const [index, module] of source.modules.entries()) {
     const path = `modules.${index}`;
     rules.require(

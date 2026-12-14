@@ -59,16 +59,17 @@ for (const diagnostic of effect.diagnostics) {
 
 ### 近似行为
 
-| 码                         | 说明                                                                                                                    |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `APPROXIMATE_NOISE`        | Noise 使用实测的 Perlin 旋度场，未实测的参数组合可能与 Unity 不同。                                                     |
-| `APPROXIMATE_STRETCH`      | 普通 Stretch 没有提供 `viewPosition` 时使用平行视线近似，斜向速度可能与 Unity 不同。                                    |
-| `FREEFORM_PARALLEL_BASIS`  | Freeform Stretch 在速度与视线平行时使用稳定的朝向，不复现 Unity 的抖动。                                                |
-| `HOST_COLLISION_QUALITY`   | 碰撞的 quality 和 voxel 设置传给宿主的球体扫掠，不复现 Unity 原生体素缓存的历史。                                       |
-| `NATSUME_RANDOM_SEQUENCE`  | 粒子的随机通道在 Natsume 内可复现，但与 Unity 原生种子的出生结果不同。                                                  |
-| `SHARED_SUB_EMITTER_ORDER` | 共享子发射器默认使用稳定调度，Unity 的任务交错可能改变出生年龄和寿命边界的数量。可用 `subEmitterUpdateOrder` 指定顺序。 |
-| `DELAYED_GRAPH_PREWARM`    | 三层预热与启动延迟的组合可能令 Unity 2022.3 停滞，Natsume 继续播放。                                                    |
-| `OPAQUE_MATERIAL_IDENTITY` | Unity 的临时材质对象 ID 不在包内，同队列的不透明材质按包内声明的逆序分组。                                              |
+| 码                         | 说明                                                                                                                                                  |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `APPROXIMATE_NOISE`        | Noise 使用实测的 Perlin 旋度场，未实测的参数组合可能与 Unity 不同。                                                                                   |
+| `APPROXIMATE_STRETCH`      | 普通 Stretch 没有提供 `viewPosition` 时使用平行视线近似，斜向速度可能与 Unity 不同。                                                                  |
+| `FREEFORM_PARALLEL_BASIS`  | Freeform Stretch 在速度与视线平行时使用稳定的朝向，不复现 Unity 的抖动。                                                                              |
+| `HOST_COLLISION_QUALITY`   | 碰撞的 quality 和 voxel 设置传给宿主的球体扫掠，不复现 Unity 原生体素缓存的历史。                                                                     |
+| `NATSUME_RANDOM_SEQUENCE`  | 粒子的随机通道在 Natsume 内可复现，但与 Unity 原生种子的出生结果不同。                                                                                |
+| `SHARED_SUB_EMITTER_ORDER` | 共享子发射器默认使用稳定调度，Unity 的任务交错可能改变出生年龄和寿命边界的数量。可用 `subEmitterUpdateOrder` 指定顺序。                               |
+| `DELAYED_GRAPH_PREWARM`    | 三层预热与启动延迟的组合可能令 Unity 2022.3 停滞，Natsume 继续播放。                                                                                  |
+| `PREWARM_CLAMPED`          | 预热窗口超出预算（36000 步 × 0.02 s，且 maxParticles × 步数 ≤ 10,000,000），已缩短；初始粒子状态可能与 Unity 不同。关闭预热或降低起始生命周期可避免。 |
+| `OPAQUE_MATERIAL_IDENTITY` | Unity 的临时材质对象 ID 不在包内，同队列的不透明材质按包内声明的逆序分组。                                                                            |
 
 ### 排序与动画
 

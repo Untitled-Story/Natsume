@@ -142,8 +142,8 @@ it('bounds prewarm work and includes bounded curve-lifetime peaks', async () => 
   const node = new Scene(pack, [1]).nodes.get(1)!;
   const s = particleSource();
   s.main!.loop = s.main!.prewarm = true;
-  s.main!.lifetime = constant(601);
-  expect(() => new Emitter(3, node, s, true, 1, [])).toThrow('budget');
+  s.main!.lifetime = constant(9999);
+  expect(new Emitter(3, node, s, true, 1, []).prewarmSeconds).toBeLessThanOrEqual(720);
   s.main!.lifetime = linear(1, 2);
   expect(new Emitter(3, node, s, true, 1, []).prewarmSeconds).toBe(5);
   s.main!.lifetime = constant(35);

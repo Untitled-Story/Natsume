@@ -857,7 +857,7 @@ export class Emitter {
   private runPrewarm(advance: (seconds: number) => void): number {
     // Native standalone prewarm retains only the final maximum-lifetime window.
     this.warming = true;
-    const historyLifetime = this.maximumBirthLifetime;
+    const historyLifetime = Math.min(this.maximumBirthLifetime, this.prewarmSeconds);
     const skip = Math.max(0, this.prewarmSeconds - historyLifetime);
     this.warmStart = skip;
     const fixedStep = Math.fround(0.02);

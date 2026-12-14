@@ -46,12 +46,35 @@ export function maximumLifetime(
   );
 }
 
-/** Warm complete cycles until birth lifetimes can reach steady state. */
+/** Standalone prewarm advances in fixed steps; one system may not exceed these budgets. */
+const PREWARM_STEP = 0.02;
+const PREWARM_MAX_STEPS = 36_000;
+const PREWARM_MAX_CAPACITY_STEPS = 10_000_000;
+
+/** Longest warm window a standalone system may simulate, kept loop-aligned when possible. */
+function prewarmLimit(main: NonNullable<R<ParticleSystemT>['main']>): number {
+  const steps = Math.min(
+    PREWARM_MAX_STEPS,
+    Math.floor(PREWARM_MAX_CAPACITY_STEPS / main.maxParticles),
+  );
+  const window = Math.max(1, steps) * PREWARM_STEP;
+  return Math.floor(window / main.durationSeconds) * main.durationSeconds || window;
+}
+
+/** Warm complete cycles until birth lifetimes can reach steady state, within the prewarm budget. */
 export function prewarmDuration(
   main: NonNullable<R<ParticleSystemT>['main']>,
   modules: readonly R<ParticleModuleT>[] = [],
 ): number {
   if (!main.prewarm || !main.loop) return 0;
+  return Math.min(uncappedPrewarmDuration(main, modules), prewarmLimit(main));
+}
+
+/** Complete-cycle warm window before the budget is applied. */
+export function uncappedPrewarmDuration(
+  main: NonNullable<R<ParticleSystemT>['main']>,
+  modules: readonly R<ParticleModuleT>[] = [],
+): number {
   return Math.ceil(maximumLifetime(main, modules) / main.durationSeconds) * main.durationSeconds;
 }
 
@@ -130,7 +153,7 @@ export function instancePrewarmWork(
     const main = source.main!;
     if (!enabled.has(id) || !main.prewarm || !main.loop) continue;
     if (!edges(source).some((e) => e.systemComponentId)) {
-      work += main.maxParticles * Math.ceil(prewarmDuration(main, source.modules) * 60);
+      work += main.maxParticles * Math.ceil(prewarmDuration(main, source.modules) / PREWARM_STEP);
       continue;
     }
     work += graphPrewarmEstimate(id, systems).work;
